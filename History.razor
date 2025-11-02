@@ -1,0 +1,403 @@
+﻿@page "/history"
+@inject IJSRuntime JS
+
+<div class="history-page">
+    <!-- Header как на других вкладках -->
+    <header class="app-header">
+        <div class="container">
+            <div class="header-content">
+                <div class="logo-section">
+                    <h1 class="logo">💧 AquaTrack</h1>
+                    <p class="tagline">Ваша история потребления воды</p>
+                </div>
+                <div class="header-info">
+                    <div class="current-date">@DateTime.Now.ToString("dddd, dd MMMM yyyy")</div>
+                    <div class="user-menu">
+                        <button class="user-btn">
+                            <span class="user-avatar">👤</span>
+                            <span class="user-name">@userName</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <div class="container">
+            <div class="history-content-grid">
+                <!-- Левая колонка - Статистика -->
+                <section class="stats-section card">
+                    <div class="stats-header">
+                        <h2>📊 Общая статистика</h2>
+                        <div class="current-streak">
+                            <div class="streak-count">@currentStreak</div>
+                            <div class="streak-label">Дней подряд</div>
+                        </div>
+                    </div>
+
+                    <div class="stats-grid">
+                        <div class="stat-card stat-primary">
+                            <div class="stat-icon">🎯</div>
+                            <div class="stat-info">
+                                <div class="stat-value">@successfulDays</div>
+                                <div class="stat-label">Успешных дней</div>
+                            </div>
+                        </div>
+                        <div class="stat-card stat-success">
+                            <div class="stat-icon">💪</div>
+                            <div class="stat-info">
+                                <div class="stat-value">@bestStreak</div>
+                                <div class="stat-label">Лучшая серия</div>
+                            </div>
+                        </div>
+                        <div class="stat-card stat-info">
+                            <div class="stat-icon">📅</div>
+                            <div class="stat-info">
+                                <div class="stat-value">@totalDays</div>
+                                <div class="stat-label">Всего дней</div>
+                            </div>
+                        </div>
+                        <div class="stat-card stat-warning">
+                            <div class="stat-icon">⚡</div>
+                            <div class="stat-info">
+                                <div class="stat-value">@averageIntake мл</div>
+                                <div class="stat-label">В среднем в день</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Правая колонка - Календарь -->
+                <section class="calendar-section card">
+                    <div class="calendar-header">
+                        <h2>📅 @currentMonth.ToString("MMMM yyyy")</h2>
+                        <div class="calendar-nav">
+                            <button class="nav-btn" @onclick="PreviousMonth" title="Предыдущий месяц">‹</button>
+                            <button class="today-btn" @onclick="GoToToday">Сегодня</button>
+                            <button class="nav-btn" @onclick="NextMonth" title="Следующий месяц">›</button>
+                        </div>
+                    </div>
+
+                    <div class="calendar">
+                        <div class="weekdays">
+                            <div class="weekday">Пн</div>
+                            <div class="weekday">Вт</div>
+                            <div class="weekday">Ср</div>
+                            <div class="weekday">Чт</div>
+                            <div class="weekday">Пт</div>
+                            <div class="weekday">Сб</div>
+                            <div class="weekday">Вс</div>
+                        </div>
+
+                        <div class="days-grid">
+                            @foreach (var day in calendarDays)
+                            {
+                                if (day.IsEmpty)
+                                {
+                                    <div class="calendar-day empty"></div>
+                                }
+                                else
+                                {
+                                    <div class="calendar-day @day.CssClass" title="@day.Date.ToString("dd.MM.yyyy") - @day.Amount мл">
+                                        <div class="day-number">@day.DayNumber</div>
+                                        @if (day.HasData)
+                                        {
+                                            <div class="day-progress">
+                                                <div class="progress-fill" style="height: @(day.Percentage)%"></div>
+                                            </div>
+                                            <div class="day-status">
+                                                @if (day.IsGoalAchieved)
+                                                {
+                                                    <span class="status-achieved">✓</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="status-partial">@day.Percentage%</span>
+                                                }
+                                            </div>
+                                        }
+                                        else if (!day.IsFuture)
+                                        {
+                                            <div class="day-empty">—</div>
+                                        }
+                                    </div>
+                                }
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Легенда -->
+                    <div class="calendar-legend">
+                        <div class="legend-item">
+                            <div class="legend-color achieved"></div>
+                            <span>Цель достигнута</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color partial"></div>
+                            <span>Частично</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color no-data"></div>
+                            <span>Нет данных</span>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <!-- Navigation как на других вкладках -->
+    <nav class="main-nav">
+        <div class="container">
+            <div class="nav-links">
+                <a class="nav-link" href="/">
+                    <span class="nav-icon">💧</span>
+                    <span class="nav-text">Трекер</span>
+                </a>
+                <a class="nav-link" href="/history">
+                    <span class="nav-icon">📊</span>
+                    <span class="nav-text">Статистика</span>
+                </a>
+                <a class="nav-link active" href="/history">
+                    <span class="nav-icon">📅</span>
+                    <span class="nav-text">История</span>
+                </a>
+                <a class="nav-link" href="/settings">
+                    <span class="nav-icon">⚙️</span>
+                    <span class="nav-text">Настройки</span>
+                </a>
+            </div>
+        </div>
+    </nav>
+</div>
+
+@code {
+    private string userName = "Пользователь";
+    private int dailyGoal = 2000;
+    private int currentStreak = 0;
+    private int bestStreak = 0;
+    private int successfulDays = 0;
+    private int totalDays = 0;
+    private int averageIntake = 0;
+    private DateTime currentMonth = DateTime.Now;
+
+    private List<CalendarDay> calendarDays = new();
+    private List<HistoryDay> allHistory = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadUserProfile();
+        await LoadHistoryData();
+        CalculateStatistics();
+        GenerateCalendar();
+    }
+
+    private async Task LoadUserProfile()
+    {
+        try
+        {
+            var data = await JS.InvokeAsync<string>("localStorage.getItem", "userProfile");
+            if (!string.IsNullOrEmpty(data))
+            {
+                var profile = System.Text.Json.JsonSerializer.Deserialize<UserProfile>(data);
+                if (profile != null)
+                {
+                    dailyGoal = profile.DailyGoal;
+                    userName = profile.Name;
+                    StateHasChanged();
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Ошибка загрузки профиля: {ex.Message}");
+        }
+    }
+
+    private async Task LoadHistoryData()
+    {
+        allHistory.Clear();
+
+        try
+        {
+            var waterDataJson = await JS.InvokeAsync<string>("localStorage.getItem", "waterData");
+            if (!string.IsNullOrEmpty(waterDataJson))
+            {
+                var waterData = System.Text.Json.JsonSerializer.Deserialize<WaterData>(waterDataJson);
+                if (waterData?.drinkHistory != null)
+                {
+                    // Группируем записи по дням
+                    var dailyGroups = waterData.drinkHistory
+                        .GroupBy(d => d.Time.Date)
+                        .Select(g => new HistoryDay
+                        {
+                            Date = g.Key,
+                            TotalAmount = g.Sum(x => x.Amount),
+                            IsGoalAchieved = g.Sum(x => x.Amount) >= dailyGoal
+                        });
+
+                    allHistory.AddRange(dailyGroups);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Ошибка загрузки истории: {ex.Message}");
+        }
+    }
+
+    private void CalculateStatistics()
+    {
+        var today = DateTime.Today;
+        var history = allHistory.Where(d => d.Date <= today).ToList();
+
+        totalDays = history.Count;
+        successfulDays = history.Count(d => d.IsGoalAchieved);
+        averageIntake = totalDays > 0 ? (int)history.Average(d => d.TotalAmount) : 0;
+
+        // Расчет текущей серии
+        currentStreak = 0;
+        var currentDate = today;
+        while (true)
+        {
+            var dayData = history.FirstOrDefault(d => d.Date == currentDate);
+            if (dayData != null && dayData.IsGoalAchieved)
+            {
+                currentStreak++;
+                currentDate = currentDate.AddDays(-1);
+            }
+            else
+            {
+                break;
+            }
+        }
+
+        // Расчет лучшей серии
+        bestStreak = 0;
+        var tempStreak = 0;
+        var sortedHistory = history.OrderBy(d => d.Date).ToList();
+
+        foreach (var day in sortedHistory)
+        {
+            if (day.IsGoalAchieved)
+            {
+                tempStreak++;
+                bestStreak = Math.Max(bestStreak, tempStreak);
+            }
+            else
+            {
+                tempStreak = 0;
+            }
+        }
+    }
+
+    private void GenerateCalendar()
+    {
+        calendarDays.Clear();
+
+        var firstDay = new DateTime(currentMonth.Year, currentMonth.Month, 1);
+        var lastDay = firstDay.AddMonths(1).AddDays(-1);
+
+        // Пустые дни в начале (начинаем с понедельника)
+        var firstDayOfWeek = (int)firstDay.DayOfWeek;
+        var startOffset = firstDayOfWeek == 0 ? 6 : firstDayOfWeek - 1;
+
+        for (int i = 0; i < startOffset; i++)
+        {
+            calendarDays.Add(new CalendarDay { IsEmpty = true });
+        }
+
+        // Дни месяца
+        for (int day = 1; day <= lastDay.Day; day++)
+        {
+            var date = new DateTime(currentMonth.Year, currentMonth.Month, day);
+            var dayData = allHistory.FirstOrDefault(h => h.Date.Date == date.Date);
+            var isFuture = date > DateTime.Now;
+            var hasData = dayData != null && !isFuture;
+            var amount = dayData?.TotalAmount ?? 0;
+            var percentage = hasData ? Math.Min(100, amount * 100 / dailyGoal) : 0;
+            var isGoalAchieved = dayData?.IsGoalAchieved ?? false;
+
+            calendarDays.Add(new CalendarDay
+            {
+                Date = date,
+                DayNumber = day,
+                IsEmpty = false,
+                IsFuture = isFuture,
+                HasData = hasData,
+                Amount = amount,
+                Percentage = percentage,
+                IsGoalAchieved = isGoalAchieved,
+                CssClass = GetDayCssClass(isFuture, hasData, isGoalAchieved)
+            });
+        }
+    }
+
+    private string GetDayCssClass(bool isFuture, bool hasData, bool isGoalAchieved)
+    {
+        if (isFuture) return "future";
+        if (!hasData) return "no-data";
+        return isGoalAchieved ? "goal-achieved" : "goal-missed";
+    }
+
+    private void PreviousMonth()
+    {
+        currentMonth = currentMonth.AddMonths(-1);
+        GenerateCalendar();
+        StateHasChanged();
+    }
+
+    private void NextMonth()
+    {
+        currentMonth = currentMonth.AddMonths(1);
+        GenerateCalendar();
+        StateHasChanged();
+    }
+
+    private void GoToToday()
+    {
+        currentMonth = DateTime.Now;
+        GenerateCalendar();
+        StateHasChanged();
+    }
+
+    private class CalendarDay
+    {
+        public DateTime Date { get; set; }
+        public int DayNumber { get; set; }
+        public bool IsEmpty { get; set; }
+        public bool IsFuture { get; set; }
+        public bool HasData { get; set; }
+        public int Amount { get; set; }
+        public int Percentage { get; set; }
+        public bool IsGoalAchieved { get; set; }
+        public string CssClass { get; set; } = "";
+    }
+
+    private class HistoryDay
+    {
+        public DateTime Date { get; set; }
+        public int TotalAmount { get; set; }
+        public bool IsGoalAchieved { get; set; }
+    }
+
+    private class UserProfile
+    {
+        public string Name { get; set; } = "Пользователь";
+        public int DailyGoal { get; set; } = 2000;
+    }
+
+    private class WaterData
+    {
+        public int currentAmount { get; set; }
+        public int glassCount { get; set; }
+        public List<DrinkRecord> drinkHistory { get; set; } = new();
+    }
+
+    private class DrinkRecord
+    {
+        public int Amount { get; set; }
+        public DateTime Time { get; set; }
+    }
+}

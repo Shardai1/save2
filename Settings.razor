@@ -1,0 +1,372 @@
+﻿@page "/settings"
+@inject IJSRuntime JS
+
+<div class="web-app">
+    <header class="app-header">
+        <div class="container">
+            <div class="header-content">
+                <div class="logo-section">
+                    <h1 class="logo">💧 AquaTrack</h1>
+                    <p class="tagline">Ваши настройки</p>
+                </div>
+                <div class="header-info">
+                    <div class="current-date">@DateTime.Now.ToString("dddd, dd MMMM yyyy")</div>
+                    <div class="user-menu">
+                        <button class="user-btn">
+                            <span class="user-avatar">👤</span>
+                            <span class="user-name">@userProfile.Name</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <div class="container">
+            <div class="settings-container">
+                <section class="settings-section card">
+                    <h2>👤 Личная информация</h2>
+                    <div class="settings-grid">
+                        <div class="setting-group">
+                            <label class="setting-label">Имя</label>
+                            <input type="text" class="setting-input" @bind="userProfile.Name" @bind:event="oninput" placeholder="Введите ваше имя" />
+                        </div>
+
+                        <div class="setting-group">
+                            <label class="setting-label">Пол</label>
+                            <div class="radio-group">
+                                <label class="radio-option @(userProfile.Gender == "male" ? "active" : "")">
+                                    <input type="radio" name="gender" value="male" @onchange="@(() => UpdateGender("male"))" />
+                                    <span class="radio-custom"></span>
+                                    <span class="radio-text">Мужской</span>
+                                </label>
+                                <label class="radio-option @(userProfile.Gender == "female" ? "active" : "")">
+                                    <input type="radio" name="gender" value="female" @onchange="@(() => UpdateGender("female"))" />
+                                    <span class="radio-custom"></span>
+                                    <span class="radio-text">Женский</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="setting-group">
+                            <label class="setting-label">Вес (кг)</label>
+                            <input type="number" class="setting-input" @bind="userProfile.Weight" @bind:event="oninput" min="30" max="200" step="1" />
+                            <div class="setting-hint">Ваш текущий вес</div>
+                        </div>
+
+                        <div class="setting-group">
+                            <label class="setting-label">Телосложение</label>
+                            <div class="radio-group">
+                                <label class="radio-option @(userProfile.BodyType == "slim" ? "active" : "")">
+                                    <input type="radio" name="bodyType" value="slim" @onchange="@(() => UpdateBodyType("slim"))" />
+                                    <span class="radio-custom"></span>
+                                    <span class="radio-text">Худощавое</span>
+                                </label>
+                                <label class="radio-option @(userProfile.BodyType == "normal" ? "active" : "")">
+                                    <input type="radio" name="bodyType" value="normal" @onchange="@(() => UpdateBodyType("normal"))" />
+                                    <span class="radio-custom"></span>
+                                    <span class="radio-text">Нормальное</span>
+                                </label>
+                                <label class="radio-option @(userProfile.BodyType == "athletic" ? "active" : "")">
+                                    <input type="radio" name="bodyType" value="athletic" @onchange="@(() => UpdateBodyType("athletic"))" />
+                                    <span class="radio-custom"></span>
+                                    <span class="radio-text">Спортивное</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="settings-section card">
+                    <h2>🎯 Цели по воде</h2>
+
+                    <div class="recommendation-card">
+                        <div class="recommendation-header">
+                            <h3>Рекомендуемая норма</h3>
+                            <div class="recommended-amount">@CalculateRecommendedIntake() мл</div>
+                        </div>
+                        <div class="recommendation-details">
+                            <div class="detail-item">
+                                <span class="detail-label">Расчет:</span>
+                                <span class="detail-value">@userProfile.Weight кг × @GetWaterMultiplier() мл = @CalculateRecommendedIntake() мл</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Основано на:</span>
+                                <span class="detail-value">@GetCalculationDetails()</span>
+                            </div>
+                        </div>
+                        <button class="apply-recommendation-btn" @onclick="ApplyRecommendedGoal">
+                            🎯 Применить рекомендуемую норму
+                        </button>
+                    </div>
+
+                    <div class="setting-group">
+                        <label class="setting-label">Ваша цель на день</label>
+                        <div class="goal-input-group">
+                            <input type="number" class="setting-input" @bind="userProfile.DailyGoal" @bind:event="oninput" min="500" max="10000" step="50" />
+                            <span class="input-suffix">мл</span>
+                        </div>
+                        <div class="setting-hint">Или выберите свою цель</div>
+                    </div>
+
+                    <div class="quick-goals">
+                        <div class="quick-goals-title">Быстрый выбор:</div>
+                        <div class="goal-buttons">
+                            <button class="goal-btn @(userProfile.DailyGoal == 1500 ? "active" : "")" @onclick="@(() => UpdateDailyGoal(1500))">
+                                1500 мл
+                            </button>
+                            <button class="goal-btn @(userProfile.DailyGoal == 2000 ? "active" : "")" @onclick="@(() => UpdateDailyGoal(2000))">
+                                2000 мл
+                            </button>
+                            <button class="goal-btn @(userProfile.DailyGoal == 2500 ? "active" : "")" @onclick="@(() => UpdateDailyGoal(2500))">
+                                2500 мл
+                            </button>
+                            <button class="goal-btn @(userProfile.DailyGoal == 3000 ? "active" : "")" @onclick="@(() => UpdateDailyGoal(3000))">
+                                3000 мл
+                            </button>
+                            <button class="goal-btn @(userProfile.DailyGoal == 6000 ? "active" : "")" @onclick="@(() => UpdateDailyGoal(6000))">
+                                6000 мл
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="settings-section card">
+                    <h2>⚡ Уровень активности</h2>
+                    <div class="setting-group">
+                        <div class="radio-group vertical">
+                            <label class="radio-option @(userProfile.ActivityLevel == "low" ? "active" : "")">
+                                <input type="radio" name="activity" value="low" @onchange="@(() => UpdateActivityLevel("low"))" />
+                                <span class="radio-custom"></span>
+                                <div class="activity-info">
+                                    <div class="activity-title">Низкая</div>
+                                    <div class="activity-desc">Сидячая работа, мало движения</div>
+                                </div>
+                            </label>
+                            <label class="radio-option @(userProfile.ActivityLevel == "medium" ? "active" : "")">
+                                <input type="radio" name="activity" value="medium" @onchange="@(() => UpdateActivityLevel("medium"))" />
+                                <span class="radio-custom"></span>
+                                <div class="activity-info">
+                                    <div class="activity-title">Средняя</div>
+                                    <div class="activity-desc">Тренировки 2-3 раза в неделю</div>
+                                </div>
+                            </label>
+                            <label class="radio-option @(userProfile.ActivityLevel == "high" ? "active" : "")">
+                                <input type="radio" name="activity" value="high" @onchange="@(() => UpdateActivityLevel("high"))" />
+                                <span class="radio-custom"></span>
+                                <div class="activity-info">
+                                    <div class="activity-title">Высокая</div>
+                                    <div class="activity-desc">Ежедневные тренировки, активный образ жизни</div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="actions-section">
+                    <button class="save-btn primary" @onclick="SaveSettings">
+                        💾 Сохранить настройки
+                    </button>
+                    <button class="save-btn secondary" @onclick="ResetToDefaults">
+                        🔄 Сбросить к стандартным
+                    </button>
+                    <button class="save-btn danger" @onclick="ClearAllData">
+                        🗑️ Очистить все данные
+                    </button>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <nav class="main-nav">
+        <div class="container">
+            <div class="nav-links">
+                <a class="nav-link" href="/">
+                    <span class="nav-icon">💧</span>
+                    <span class="nav-text">Трекер</span>
+                </a>
+                <a class="nav-link" href="/history">
+                    <span class="nav-icon">📊</span>
+                    <span class="nav-text">Статистика</span>
+                </a>
+                <a class="nav-link" href="/history">
+                    <span class="nav-icon">📅</span>
+                    <span class="nav-text">История</span>
+                </a>
+                <a class="nav-link active" href="/settings">
+                    <span class="nav-icon">⚙️</span>
+                    <span class="nav-text">Настройки</span>
+                </a>
+            </div>
+        </div>
+    </nav>
+</div>
+
+@if (showSavedMessage)
+{
+    <div class="saved-message">
+        @savedMessage
+    </div>
+}
+
+@code {
+    private UserProfile userProfile = new UserProfile();
+    private string savedMessage = "";
+    private bool showSavedMessage = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadSettings();
+    }
+
+    private void UpdateGender(string gender)
+    {
+        userProfile.Gender = gender;
+        StateHasChanged();
+        SaveSettings();
+    }
+
+    private void UpdateBodyType(string bodyType)
+    {
+        userProfile.BodyType = bodyType;
+        StateHasChanged();
+        SaveSettings();
+    }
+
+    private void UpdateActivityLevel(string activityLevel)
+    {
+        userProfile.ActivityLevel = activityLevel;
+        StateHasChanged();
+        SaveSettings();
+    }
+
+    private void UpdateDailyGoal(int goal)
+    {
+        userProfile.DailyGoal = goal;
+        StateHasChanged();
+        SaveSettings();
+    }
+
+    private int CalculateRecommendedIntake()
+    {
+        var baseAmount = userProfile.Weight * GetWaterMultiplier();
+
+        var activityMultiplier = userProfile.ActivityLevel switch
+        {
+            "low" => 1.0,
+            "medium" => 1.2,
+            "high" => 1.4,
+            _ => 1.0
+        };
+
+        return (int)(baseAmount * activityMultiplier);
+    }
+
+    private int GetWaterMultiplier()
+    {
+        return userProfile.BodyType switch
+        {
+            "slim" => 35,
+            "normal" => 37,
+            "athletic" => 40,
+            _ => 35
+        };
+    }
+
+    private string GetCalculationDetails()
+    {
+        var multiplier = GetWaterMultiplier();
+        var activity = userProfile.ActivityLevel switch
+        {
+            "low" => "низкая активность",
+            "medium" => "средняя активность",
+            "high" => "высокая активность",
+            _ => "стандартная активность"
+        };
+
+        return $"{multiplier} мл/кг × {activity}";
+    }
+
+    private void ApplyRecommendedGoal()
+    {
+        userProfile.DailyGoal = CalculateRecommendedIntake();
+        StateHasChanged();
+        SaveSettings();
+        ShowSavedMessage("Рекомендуемая норма применена!");
+    }
+
+    private async Task SaveSettings()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("localStorage.setItem", "userProfile", System.Text.Json.JsonSerializer.Serialize(userProfile));
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Ошибка сохранения настроек: {ex.Message}");
+        }
+    }
+
+    private async Task LoadSettings()
+    {
+        try
+        {
+            var data = await JS.InvokeAsync<string>("localStorage.getItem", "userProfile");
+            if (!string.IsNullOrEmpty(data))
+            {
+                var profile = System.Text.Json.JsonSerializer.Deserialize<UserProfile>(data);
+                if (profile != null)
+                {
+                    userProfile = profile;
+                    StateHasChanged();
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Ошибка загрузки настроек: {ex.Message}");
+        }
+    }
+
+    private async void ResetToDefaults()
+    {
+        userProfile = new UserProfile();
+        await SaveSettings();
+        StateHasChanged();
+        ShowSavedMessage("Настройки сброшены к стандартным!");
+    }
+
+    private async Task ClearAllData()
+    {
+        if (await JS.InvokeAsync<bool>("confirm", "Вы уверены? Это удалит всю вашу историю и настройки."))
+        {
+            await JS.InvokeVoidAsync("localStorage.removeItem", "userProfile");
+            await JS.InvokeVoidAsync("localStorage.removeItem", "waterData");
+            userProfile = new UserProfile();
+            StateHasChanged();
+            ShowSavedMessage("Все данные очищены!");
+        }
+    }
+
+    private async void ShowSavedMessage(string message)
+    {
+        savedMessage = message;
+        showSavedMessage = true;
+        StateHasChanged();
+
+        await Task.Delay(3000);
+        showSavedMessage = false;
+        StateHasChanged();
+    }
+
+    private class UserProfile
+    {
+        public string Name { get; set; } = "Пользователь";
+        public string Gender { get; set; } = "male";
+        public int Weight { get; set; } = 70;
+        public string BodyType { get; set; } = "normal";
+        public string ActivityLevel { get; set; } = "medium";
+        public int DailyGoal { get; set; } = 2000;
+    }
+}

@@ -1,0 +1,516 @@
+﻿@page "/"
+@inject IJSRuntime JS
+@inject NotificationService NotificationService
+
+<div class="web-app">
+    <!-- Header -->
+    <header class="app-header">
+        <div class="container">
+            <div class="header-content">
+                <div class="logo-section">
+                    <h1 class="logo">💧 AquaTrack</h1>
+                    <p class="tagline">Следите за вашим водным балансом</p>
+                </div>
+                <div class="header-info">
+                    <div class="current-date">@DateTime.Now.ToString("dddd, dd MMMM yyyy")</div>
+                    <div class="user-menu">
+                        <button class="user-btn">
+                            <span class="user-avatar">👤</span>
+                            <span class="user-name">@userName</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="container">
+            <div class="content-grid">
+                <!-- Left Column - Progress and Quick Actions -->
+                <div class="left-column">
+                    <!-- Progress Section -->
+                    <section class="progress-section card">
+                        <div class="progress-header">
+                            <h2>Ваш прогресс сегодня</h2>
+                            <div class="progress-badge @GetProgressColorClass()">@progressPercentage%</div>
+                        </div>
+
+                        <div class="progress-visual">
+                            <div class="progress-circle-large @GetProgressColorClass()">
+                                <div class="circle-background-large"></div>
+                                <div class="circle-progress-large" style="transform: rotate(@(progressDegrees)deg)"></div>
+                                <div class="progress-content-large">
+                                    <div class="current-amount-large">@currentAmount</div>
+                                    <div class="goal-amount-large">/ @dailyGoal мл</div>
+                                    @if (progressPercentage >= 100)
+                                    {
+                                        <div class="completion-badge">🎉 Цель достигнута!</div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="progress-stats">
+                            <div class="stat-item">
+                                <div class="stat-value">@remainingAmount мл</div>
+                                <div class="stat-label">Осталось до цели</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-value">@glassCount</div>
+                                <div class="stat-label">Стаканов выпито</div>
+                            </div>
+                        </div>
+
+                        <div class="motivation-message @GetProgressColorClass()">
+                            <div class="message-icon">💬</div>
+                            <div class="message-text">@GetMotivationalMessage()</div>
+                        </div>
+                    </section>
+
+                    <!-- Quick Actions -->
+                    <section class="actions-section card">
+                        <h3>Быстрое добавление</h3>
+                        <div class="action-grid">
+                            <button class="action-card water" @onclick='() => AddWater(250)'>
+                                <div class="action-icon">💧</div>
+                                <div class="action-info">
+                                    <div class="action-title">Стакан воды</div>
+                                    <div class="action-amount">250 мл</div>
+                                </div>
+                            </button>
+                            <button class="action-card bottle" @onclick='() => AddWater(500)'>
+                                <div class="action-icon">🧊</div>
+                                <div class="action-info">
+                                    <div class="action-title">Бутылка</div>
+                                    <div class="action-amount">500 мл</div>
+                                </div>
+                            </button>
+                            <button class="action-card liter" @onclick='() => AddWater(1000)'>
+                                <div class="action-icon">💦</div>
+                                <div class="action-info">
+                                    <div class="action-title">Литр воды</div>
+                                    <div class="action-amount">1000 мл</div>
+                                </div>
+                            </button>
+                        </div>
+                    </section>
+
+                    <!-- Test Notifications -->
+                    <section class="card">
+                        <h3>Тест уведомлений</h3>
+                        <div class="action-grid">
+                            <button class="action-card water" @onclick='() => TestNotification("success")'>
+                                <div class="action-icon">✅</div>
+                                <div class="action-info">
+                                    <div class="action-title">Успех</div>
+                                </div>
+                            </button>
+                            <button class="action-card bottle" @onclick='() => TestNotification("warning")'>
+                                <div class="action-icon">⚠️</div>
+                                <div class="action-info">
+                                    <div class="action-title">Предупреждение</div>
+                                </div>
+                            </button>
+                            <button class="action-card liter" @onclick='() => TestNotification("error")'>
+                                <div class="action-icon">❌</div>
+                                <div class="action-info">
+                                    <div class="action-title">Ошибка</div>
+                                </div>
+                            </button>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Right Column - Stats and Custom Input -->
+                <div class="right-column">
+                    <!-- Custom Input -->
+                    <section class="custom-section card">
+                        <h3>Добавить произвольное количество</h3>
+                        <div class="custom-input-group">
+                            <input type="number"
+                                   class="custom-input"
+                                   @bind="customAmount"
+                                   @bind:event="oninput"
+                                   placeholder="Введите количество в мл"
+                                   min="50"
+                                   max="5000" />
+                            <button class="custom-add-btn" @onclick="AddCustomWater">
+                                <span class="btn-icon">➕</span>
+                                Добавить
+                            </button>
+                        </div>
+                        <div class="quick-presets">
+                            <button class="preset-btn" @onclick='() => AddWater(150)'>150 мл</button>
+                            <button class="preset-btn" @onclick='() => AddWater(350)'>350 мл</button>
+                            <button class="preset-btn" @onclick='() => AddWater(750)'>750 мл</button>
+                        </div>
+                    </section>
+
+                    <!-- Today's Detailed Stats -->
+                    <section class="detailed-stats card">
+                        <h3>Детальная статистика</h3>
+                        <div class="stats-grid-detailed">
+                            <div class="detailed-stat">
+                                <div class="stat-icon">⏰</div>
+                                <div class="stat-details">
+                                    <div class="stat-value">@lastDrinkTime</div>
+                                    <div class="stat-label">Последний прием</div>
+                                </div>
+                            </div>
+                            <div class="detailed-stat">
+                                <div class="stat-icon">🎯</div>
+                                <div class="stat-details">
+                                    <div class="stat-value">@dailyGoal мл</div>
+                                    <div class="stat-label">Дневная цель</div>
+                                </div>
+                            </div>
+                            <div class="detailed-stat">
+                                <div class="stat-icon">📊</div>
+                                <div class="stat-details">
+                                    <div class="stat-value @GetProgressColorClass()">@progressPercentage%</div>
+                                    <div class="stat-label">Общий прогресс</div>
+                                </div>
+                            </div>
+                            <div class="detailed-stat">
+                                <div class="stat-icon">⚡</div>
+                                <div class="stat-details">
+                                    <div class="stat-value">@averagePerHour мл/ч</div>
+                                    <div class="stat-label">Средний темп</div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Drink History -->
+                    <section class="history-section card">
+                        <h3>История приемов</h3>
+                        <div class="history-list">
+                            @if (drinkHistory.Any())
+                            {
+                                @foreach (var drink in drinkHistory.OrderByDescending(d => d.Time).Take(5))
+                                {
+                                    <div class="history-item @GetDrinkTypeClass(drink.Amount)">
+                                        <div class="history-icon">@GetDrinkIcon(drink.Amount)</div>
+                                        <div class="history-details">
+                                            <div class="history-amount-time">
+                                                <span class="history-amount">+@drink.Amount мл</span>
+                                                <span class="history-time">@drink.Time.ToString("HH:mm")</span>
+                                            </div>
+                                            <div class="history-type">@GetDrinkType(drink.Amount)</div>
+                                        </div>
+                                        <div class="history-badge">
+                                            @GetTimeBadge(drink.Time)
+                                        </div>
+                                    </div>
+                                }
+                            }
+                            else
+                            {
+                                <div class="no-history">
+                                    <div class="no-history-icon">💧</div>
+                                    <div class="no-history-text">Пока нет записей о приемах воды</div>
+                                    <div class="no-history-subtext">Добавьте первый стакан!</div>
+                                </div>
+                            }
+                        </div>
+
+                        @if (drinkHistory.Any())
+                        {
+                            <div class="history-summary">
+                                <span class="summary-text">Всего @drinkHistory.Count приемов сегодня</span>
+                                <button class="clear-history-btn" @onclick="ClearHistory">Очистить историю</button>
+                            </div>
+                        }
+                    </section>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Navigation -->
+    <nav class="main-nav">
+        <div class="container">
+            <div class="nav-links">
+                <a class="nav-link active" href="/">
+                    <span class="nav-icon">💧</span>
+                    <span class="nav-text">Трекер</span>
+                </a>
+                <a class="nav-link" href="/history">
+                    <span class="nav-icon">📊</span>
+                    <span class="nav-text">Статистика</span>
+                </a>
+                <a class="nav-link" href="/history">
+                    <span class="nav-icon">📅</span>
+                    <span class="nav-text">История</span>
+                </a>
+                <a class="nav-link" href="/settings">
+                    <span class="nav-icon">⚙️</span>
+                    <span class="nav-text">Настройки</span>
+                </a>
+            </div>
+        </div>
+    </nav>
+</div>
+
+@code {
+    private int currentAmount = 0;
+    private int dailyGoal = 2000;
+    private int glassCount = 0;
+    private int customAmount = 0;
+    private string lastDrinkTime = "Сегодня еще не пили";
+    private int averagePerHour = 0;
+    private string userName = "Пользователь";
+    private List<DrinkRecord> drinkHistory = new();
+
+    private int progressPercentage => dailyGoal > 0 ? Math.Min(100, (int)((double)currentAmount / dailyGoal * 100)) : 0;
+    private int progressDegrees => (int)(progressPercentage * 3.6);
+    private int remainingAmount => Math.Max(0, dailyGoal - currentAmount);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadUserProfile();
+        await LoadData();
+        UpdateLastDrinkTime();
+        UpdateAveragePerHour();
+
+        // Тестовое уведомление при загрузке
+        NotificationService.AddInfo("Добро пожаловать в AquaTrack!", "💧 Привет!");
+    }
+
+    private async Task LoadUserProfile()
+    {
+        try
+        {
+            var data = await JS.InvokeAsync<string>("localStorage.getItem", "userProfile");
+            if (!string.IsNullOrEmpty(data))
+            {
+                var profile = System.Text.Json.JsonSerializer.Deserialize<UserProfile>(data);
+                if (profile != null)
+                {
+                    dailyGoal = profile.DailyGoal;
+                    userName = profile.Name;
+                    StateHasChanged();
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Ошибка загрузки профиля: {ex.Message}");
+        }
+    }
+
+    private async Task AddWater(int amount)
+    {
+        currentAmount += amount;
+        glassCount++;
+
+        drinkHistory.Add(new DrinkRecord
+        {
+            Amount = amount,
+            Time = DateTime.Now
+        });
+
+        UpdateLastDrinkTime();
+        UpdateAveragePerHour();
+        await SaveData();
+
+        // Отправляем уведомление
+        NotificationService.AddSuccess($"Добавлено {amount} мл воды!", "💧 Вода добавлена");
+
+        // Проверяем достижение цели
+        if (currentAmount >= dailyGoal)
+        {
+            NotificationService.AddGoalAchieved(currentAmount);
+        }
+        else if (currentAmount >= dailyGoal * 0.8)
+        {
+            var remaining = dailyGoal - currentAmount;
+            NotificationService.AddInfo($"Осталось всего {remaining} мл до цели!", "🎯 Почти у цели!");
+        }
+    }
+
+    private async Task AddCustomWater()
+    {
+        if (customAmount > 0 && customAmount <= 5000)
+        {
+            await AddWater(customAmount);
+            customAmount = 0;
+        }
+        else
+        {
+            NotificationService.AddWarning("Введите количество от 50 до 5000 мл", "⚠️ Неверное количество");
+        }
+    }
+
+    private void UpdateLastDrinkTime()
+    {
+        if (drinkHistory.Any())
+        {
+            var lastDrink = drinkHistory.OrderByDescending(d => d.Time).First();
+            var timePassed = DateTime.Now - lastDrink.Time;
+
+            if (timePassed.TotalMinutes < 1)
+                lastDrinkTime = "Только что";
+            else if (timePassed.TotalMinutes < 60)
+                lastDrinkTime = $"{(int)timePassed.TotalMinutes} мин назад";
+            else if (timePassed.TotalHours < 24)
+                lastDrinkTime = $"{(int)timePassed.TotalHours} ч назад";
+            else
+                lastDrinkTime = lastDrink.Time.ToString("HH:mm");
+        }
+        else
+        {
+            lastDrinkTime = "Сегодня еще не пили";
+        }
+    }
+
+    private void UpdateAveragePerHour()
+    {
+        var hoursPassed = DateTime.Now.Hour + (DateTime.Now.Minute / 60.0);
+        averagePerHour = hoursPassed > 0 ? (int)(currentAmount / hoursPassed) : currentAmount;
+    }
+
+    private string GetMotivationalMessage()
+    {
+        var progress = (double)currentAmount / dailyGoal;
+
+        if (progress < 0.25)
+            return "Начинайте день со стакана воды для бодрости!";
+        else if (progress < 0.5)
+            return "Отлично! Продолжайте поддерживать водный баланс!";
+        else if (progress < 0.75)
+            return "Вы на полпути к цели! Так держать!";
+        else if (progress < 1)
+            return "Почти у цели! Осталось совсем немного!";
+        else
+            return "Поздравляем! Вы достигли дневной нормы!";
+    }
+
+    private string GetDrinkIcon(int amount)
+    {
+        if (amount <= 200) return "💧";
+        else if (amount <= 350) return "🥛";
+        else if (amount <= 500) return "🧊";
+        else if (amount <= 750) return "💦";
+        else return "🚰";
+    }
+
+    private string GetDrinkType(int amount)
+    {
+        if (amount <= 200) return "Маленький стакан";
+        else if (amount <= 350) return "Стандартный стакан";
+        else if (amount <= 500) return "Бутылка";
+        else if (amount <= 750) return "Большая бутылка";
+        else return "Литр+";
+    }
+
+    private string GetDrinkTypeClass(int amount)
+    {
+        if (amount <= 200) return "small";
+        else if (amount <= 350) return "medium";
+        else if (amount <= 500) return "large";
+        else return "xlarge";
+    }
+
+    private string GetTimeBadge(DateTime time)
+    {
+        var timePassed = DateTime.Now - time;
+
+        if (timePassed.TotalMinutes < 5) return "Только что";
+        if (timePassed.TotalMinutes < 60) return $"{(int)timePassed.TotalMinutes} мин";
+        if (timePassed.TotalHours < 2) return "1 ч";
+        return $"{(int)timePassed.TotalHours} ч";
+    }
+
+    private async Task ClearHistory()
+    {
+        drinkHistory.Clear();
+        currentAmount = 0;
+        glassCount = 0;
+        UpdateLastDrinkTime();
+        UpdateAveragePerHour();
+        await SaveData();
+        NotificationService.AddInfo("История очищена", "🗑️ Очистка");
+    }
+
+    private string GetProgressColorClass()
+    {
+        if (progressPercentage < 25) return "progress-low";
+        else if (progressPercentage < 50) return "progress-medium";
+        else if (progressPercentage < 75) return "progress-high";
+        else if (progressPercentage < 100) return "progress-very-high";
+        else return "progress-complete";
+    }
+
+    private async Task SaveData()
+    {
+        try
+        {
+            var data = new { currentAmount, glassCount, drinkHistory };
+            await JS.InvokeVoidAsync("localStorage.setItem", "waterData", System.Text.Json.JsonSerializer.Serialize(data));
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Ошибка сохранения: {ex.Message}");
+        }
+    }
+
+    private async Task LoadData()
+    {
+        try
+        {
+            var data = await JS.InvokeAsync<string>("localStorage.getItem", "waterData");
+            if (!string.IsNullOrEmpty(data))
+            {
+                var parsed = System.Text.Json.JsonSerializer.Deserialize<SavedData>(data);
+                if (parsed != null)
+                {
+                    currentAmount = parsed.currentAmount;
+                    glassCount = parsed.glassCount;
+                    drinkHistory = parsed.drinkHistory ?? new List<DrinkRecord>();
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Ошибка загрузки: {ex.Message}");
+        }
+    }
+
+    private void TestNotification(string type)
+    {
+        switch (type)
+        {
+            case "success":
+                NotificationService.AddSuccess("Это тестовое уведомление об успехе!");
+                break;
+            case "warning":
+                NotificationService.AddWarning("Это тестовое предупреждение!");
+                break;
+            case "error":
+                NotificationService.AddError("Это тестовое уведомление об ошибке!");
+                break;
+        }
+    }
+
+    private class DrinkRecord
+    {
+        public int Amount { get; set; }
+        public DateTime Time { get; set; }
+    }
+
+    private class SavedData
+    {
+        public int currentAmount { get; set; }
+        public int glassCount { get; set; }
+        public List<DrinkRecord> drinkHistory { get; set; } = new();
+    }
+
+    private class UserProfile
+    {
+        public string Name { get; set; } = "Пользователь";
+        public int DailyGoal { get; set; } = 2000;
+    }
+}

@@ -1,0 +1,80 @@
+﻿@using WaterTrackerBlazor.Models
+@using WaterTrackerBlazor.Services
+@inject NotificationService NotificationService
+
+<div class="notifications-container">
+    @foreach (var notification in NotificationService.GetNotifications().OrderByDescending(n => n.CreatedAt))
+    {
+        <div class="notification-toast @notification.Type" @onclick="() => MarkAsRead(notification.Id)">
+            <div class="notification-header">
+                <div class="notification-title">
+                    <span class="notification-icon">
+                        @GetNotificationIcon(notification.Type)
+                    </span>
+                    @notification.Title
+                </div>
+                <button class="notification-close" @onclick="() => RemoveNotification(notification.Id)">
+                    ×
+                </button>
+            </div>
+            <div class="notification-message">
+                @notification.Message
+            </div>
+            <div class="notification-time">
+                @GetTimeAgo(notification.CreatedAt)
+            </div>
+            @if (!notification.IsRead)
+            {
+                <div class="notification-unread-indicator"></div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        NotificationService.OnNotificationsChanged += StateHasChanged;
+    }
+
+    private void RemoveNotification(string id)
+    {
+        NotificationService.RemoveNotification(id);
+    }
+
+    private void MarkAsRead(string id)
+    {
+        NotificationService.MarkAsRead(id);
+    }
+
+    private string GetNotificationIcon(string type)
+    {
+        return type switch
+        {
+            "success" => "✅",
+            "warning" => "⚠️",
+            "error" => "❌",
+            "info" => "ℹ️",
+            _ => "💬"
+        };
+    }
+
+    private string GetTimeAgo(DateTime date)
+    {
+        var timePassed = DateTime.Now - date;
+
+        if (timePassed.TotalMinutes < 1)
+            return "Только что";
+        else if (timePassed.TotalMinutes < 60)
+            return $"{(int)timePassed.TotalMinutes} мин назад";
+        else if (timePassed.TotalHours < 24)
+            return $"{(int)timePassed.TotalHours} ч назад";
+        else
+            return date.ToString("dd.MM.yyyy HH:mm");
+    }
+
+    public void Dispose()
+    {
+        NotificationService.OnNotificationsChanged -= StateHasChanged;
+    }
+}
